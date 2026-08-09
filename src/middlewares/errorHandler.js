@@ -24,8 +24,10 @@ function notFoundHandler(req, res, next) {
  */
 function errorHandler(err, req, res, next) {
   const status = err.statusCode || 500;
-  const message = err.message || 'Erro interno do servidor';
   const code = err.code || (status >= 500 ? 'INTERNAL_ERROR' : 'BAD_REQUEST');
+
+  // Mascara erros internos para evitar vazamento de informações sensíveis (ex: caminhos de arquivos)
+  const message = status >= 500 ? 'Erro interno do servidor' : (err.message || 'Erro inesperado');
   const details = Array.isArray(err.details) ? err.details : [];
 
   return res.status(status).json({
