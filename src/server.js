@@ -16,7 +16,35 @@ const app = express();
 
 // Habilita o Cross-Origin Resource Sharing. Essencial para que SPAs (React/Vue)
 // rodando em outras portas/domínios possam consumir esta API via navegador.
-app.use(cors());
+// Configurado para restringir origens permitidas (Segurança)
+// Se não houver configuração, permite origens locais comuns para desenvolvimento
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : [
+      'http://localhost:3000', // Próprio server / UI acoplada
+      'http://localhost:3001', // React/Vue dev server
+      'http://localhost:5173', // Vite dev server
+      'http://localhost:8080'  // Webpack dev server
+    ];
+
+// Habilita CORS restrito. Se NODE_ENV for development sem ALLOWED_ORIGINS,
+// o comportamento pode ser flexibilizado, mas por padrão aplicamos a restrição.
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Permitir requisições sem origin (como ferramentas como Postman, curl, ou o próprio server via server-side)
+    if (!origin) return callback(null, true);
+
+    // No ambiente de desenvolvimento puro (sem variável), flexibilizamos para aceitar localhost em qualquer porta
+    // ou aplicamos a whitelist estrita caso contrário.
+    if (allowedOrigins.indexOf(origin) !== -1 || (process.env.NODE_ENV !== 'production' && origin.startsWith('http://localhost:'))) {
+      callback(null, true);
+    } else {
+      callback(new Error('Bloqueado pela política de CORS'));
+    }
+  }
+};
+
+app.use(cors(corsOptions));
 
 // Habilita o parse automático de corpos de requisição (req.body)
 // que chegam com o Content-Type 'application/json'.
