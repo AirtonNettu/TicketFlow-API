@@ -14,9 +14,24 @@ const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
 
-// Habilita o Cross-Origin Resource Sharing. Essencial para que SPAs (React/Vue)
-// rodando em outras portas/domínios possam consumir esta API via navegador.
-app.use(cors());
+// Habilita o Cross-Origin Resource Sharing com restrições seguras.
+// Permite acessos de origens aprovadas no .env ou de portas locais comuns para dev.
+// Requisições sem 'origin' (como cURL, mobile) ou de mesma origem não são bloqueadas.
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5173', 'http://localhost:8080'];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+        callback(null, true);
+      } else {
+        callback(new Error('Não permitido pelas regras de CORS'));
+      }
+    },
+  })
+);
 
 // Habilita o parse automático de corpos de requisição (req.body)
 // que chegam com o Content-Type 'application/json'.
